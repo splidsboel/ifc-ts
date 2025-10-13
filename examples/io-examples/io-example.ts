@@ -1,4 +1,5 @@
 import {readFileSync, writeFileSync} from 'fs';
+import {readFile, writeFile} from 'fs/promises';
 import {input, output, snk, Snk, src, Src} from "../../src/components/monad-io";
 import {label} from "../../src/components/label";
 import {bind} from "../../src/components/monad";
@@ -35,18 +36,18 @@ namespace example_io {
     type Bob = typeof bob
 
     // next, a source and sink for each of them.
-    const src_amy: Src<Amy, string> = src(amy, () => {
+    const src_amy: Src<Amy, string> = src(amy, async () => {
         const b = readFileSync("amy-src.txt");
         return b.toString()
     })
-    const src_bob: Src<Bob, string> = src(bob, () => {
+    const src_bob: Src<Bob, string> = src(bob, async () => {
         const b = readFileSync("bob-src.txt");
         return b.toString()
     })
-    const snk_amy: Snk<Amy, string> = snk(amy, (s) => {
+    const snk_amy: Snk<Amy, string> = snk(amy, async (s) => {
         writeFileSync("amy-snk.txt", s)
     })
-    const snk_bob: Snk<Bob, string> = snk(bob, (s) => {
+    const snk_bob: Snk<Bob, string> = snk(bob, async (s) => {
         writeFileSync("bob-snk.txt", s)
     })
 
@@ -68,4 +69,34 @@ namespace example_io {
     // looks like we need Labeled<...> to be opaque to prevent this.
     // (encapsulation? i.e. classes, function closures, private variables, etc.?)
     //const bd2 = bind( mar, ([l,s]) => out(snk_bob)([bob,s]) )
+}
+
+namespace example_async_io {
+    // first, our two principals:
+    const amy = "Amy"
+    const bob = "Bob"
+    type Amy = typeof amy
+    type Bob = typeof bob
+
+    // next, a source and sink for each of them using async fs APIs.
+    const src_amy_async: Src<Amy, string> = src(amy, async () => {
+        const b = await readFile("amy-src.txt");
+        return b.toString()
+    })
+    const src_bob_async: Src<Bob, string> = src(bob, async () => {
+        const b = await readFile("bob-src.txt");
+        return b.toString()
+    })
+    const snk_amy_async: Snk<Amy, string> = snk(amy, async (s) => {
+        await writeFile("amy-snk.txt", s)
+    })
+    const snk_bob_async: Snk<Bob, string> = snk(bob, async (s) => {
+        await writeFile("bob-snk.txt", s)
+    })
+
+    // finally, some async I/O:
+
+    const mar = input(src_amy_async)
+    const mbw = output(snk_bob_async)(label(bob, "Hello from Bob!\n"))
+    const bd0 = bind(input(src_amy_async), output(snk_amy_async))
 }

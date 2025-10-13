@@ -23,8 +23,10 @@ const of = ret;
 
 // aka. lift
 function map<A, B, Lpc extends Level, L extends Level>(ma: LIO<Lpc, L, A>, fab: (a: A) => B): LIO<Lpc, L, B> {
-    const [lpc, l, a] = ma
-    return [lpc, l, fab(a)]
+    return async () => {
+        const [lpc, l, a] = await ma()
+        return [lpc, l, fab(a)]
+    }
 }
 
 const chain = bind
@@ -40,7 +42,8 @@ function ap<
     mfab: LIO<LFpc, LF, (a: A) => B>,
     ma: LIO<LApc, LA, A>
 ): LIO<GLB<LFpc, LApc>, LUB<LF, LA>, B> {
-    const [lfpc, lf, f] = mfab
-    return map(ma, f)
+    return async () => {
+        const [, , f] = await mfab()
+        return map(ma, f)()
+    }
 }
-

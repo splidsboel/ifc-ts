@@ -26,8 +26,8 @@ import {label, Labeled} from "./label";
 //type LIO<Lpc extends Level, L extends Level, V> = [Lpc, L, V]
 //type LIOdg<Lpc extends Level, L extends Level, V> = true extends true ?  (x : Lpc) => [L, V]  :  (x : Lpc) => [L, V]
 
-/** Labeled-I-O, our Monad type. */
-export type LIO<Lpc extends Level, L extends Level, V> = [Contravariant<Lpc>, L, V];
+/** Labeled-I-O, our Monad type represented as an async thunk. */
+export type LIO<Lpc extends Level, L extends Level, V> = () => Promise<[Contravariant<Lpc>, L, V]>;
 
 // Our unlabel statement.
 // typically, given Labeled<L,V>, the return type is LIO<PC, L, V> for any PC.
@@ -37,7 +37,7 @@ export type LIO<Lpc extends Level, L extends Level, V> = [Contravariant<Lpc>, L,
 /** Unlabel a labeled statement. */
 export function unLabel<L extends Level, V>(lv: Labeled<L, V>): LIO<Top, L, V> {
     const [l, v] = lv
-    return [toContravariant(topLevel), l, v]
+    return async () => [toContravariant(topLevel), l, v]
 }
 
 // Type for our ret statement.
@@ -47,7 +47,7 @@ export function unLabel<L extends Level, V>(lv: Labeled<L, V>): LIO<Top, L, V> {
 
 /** Return a value. */
 export function ret<V>(v: V): LIO<Top, Bot, V> {
-    return [toContravariant(topLevel), botLevel, v]
+    return async () => [toContravariant(topLevel), botLevel, v]
 }
 
 /** The bind statement */
@@ -64,8 +64,10 @@ export function bind<
 ):
     LIO<GLB<Lpc, Rpc>, LUB<L, R>, W> // Zpc <: Lpc , Zpc <: Rpc , L <: Z , R <: Z
 {
-    const [lpc, l, v] = m
-    return f(v)
+    return async () => {
+        const [, , v] = await m()
+        return f(v)()
+    }
 }
 // while TypeScript can check that A <: B,
 // TypeScript cannot "magically" find a B
@@ -98,12 +100,14 @@ export function toLabeled<
     V
 >(m: LIO<PC, L, V>
 ): LIO<PC, Bot, Labeled<L, V>> {
-    const [pc, l, v] = m
-    return [pc, botLevel, label(l, v)]
+    return async () => {
+        const [pc, l, v] = await m()
+        return [pc, botLevel, label(l, v)]
+    }
 }
 
 /** Gets a value out of the monad. WARNING: this is unsafe! */
-export function unsafe_runLIO<Lpc extends Level, L extends Level, V>(m: LIO<Lpc, L, V>): V {
-    const [lpc, l, v] = m
+export async function unsafe_runLIO<Lpc extends Level, L extends Level, V>(m: LIO<Lpc, L, V>): Promise<V> {
+    const [, , v] = await m()
     return v
 }
