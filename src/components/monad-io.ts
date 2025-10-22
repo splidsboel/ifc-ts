@@ -1,6 +1,6 @@
-import {Bot, Level, Top} from "./lattice";
+import {Bot, botLevel, Level, Top, topLevel} from "./lattice";
 import {Contravariant, toContravariant} from "../misc/subtyping";
-import {LIO, ret} from "./monad";
+import {LIO} from "./monad";
 import {label, Labeled} from "./label";
 
 /**
@@ -19,8 +19,8 @@ export type Src<L extends Level, I> = [L, Reader<I>];
 /** The sink type, see the "Src" function for details. */
 export type Snk<L extends Level, O> = [Contravariant<L>, Writer<O>];
 
-export type Reader<I> = () => I;
-export type Writer<O> = (_: O) => void;
+export type Reader<I> = () => Promise<I>;
+export type Writer<O> = (_: O) => Promise<void>;
 
 export function src<L extends Level, I>(l: L, r: Reader<I>): Src<L, I> {
     return [l, r];
@@ -32,14 +32,18 @@ export function snk<L extends Level, O>(l: L, w: Writer<O>): Snk<L, O> {
 
 /** Reads data from L-source. data is L-labeled. data can be up-classified by subtyping. */
 export function input<L extends Level, I>([l, r]: Src<L, I>): LIO<Top, Bot, Labeled<L, I>> {
-    const i = r();
-    return ret(label(l, i));
+    return async () => {
+        const i = await r();
+        return [toContravariant(topLevel), botLevel, label(l, i)];
+    }
 }
 
 /** Writes data to L-sink. data is L-labeled. data can be down-classified by subtyping. */
 export function output<L extends Level, O>([lo, w]: Snk<L, O>): (_: Labeled<L, O>) => LIO<L, Bot, null> {
     return ([l, o]) => {
-        w(o);
-        return ret(null);
+        return async () => {
+            await w(o);
+            return [lo, botLevel, null];
+        }
     }
 }

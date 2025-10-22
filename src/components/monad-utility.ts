@@ -1,5 +1,5 @@
 import {Level} from "./lattice";
-import {LIO, ret} from "./monad";
+import {LIO} from "./monad";
 import {fromContravariant, toContravariant} from "../misc/subtyping";
 
 /** A utility function to manually up-classify data.
@@ -13,8 +13,10 @@ export function upData<
     m: LIO<Lpc, L, V>
 ):
     LIO<Lpc, L_, V> {
-    const [lpc, l, v] = m
-    return [lpc, l_, v]
+    return async () => {
+        const [lpc, , v] = await m()
+        return [lpc, l_, v]
+    }
 }
 
 /** A utility function to manually down-classify pc.
@@ -28,18 +30,24 @@ export function downPC<
     m: LIO<Lpc, L, V>
 ):
     LIO<Lpc_, L, V> {
-    const [lpc, l, v] = m
-    return [toContravariant(lpc_), l, v]
+    return async () => {
+        const [, l, v] = await m()
+        return [toContravariant(lpc_), l, v]
+    }
 }
 
 /** A quality of life function that gets the PC-level of the monad. */
 export function levelOfPC<Lpc extends Level, L extends Level, V>(m: LIO<Lpc, L, V>): LIO<Lpc, L, Lpc> {
-    const [lpc, l, v] = m;
-    return ret(fromContravariant(lpc));
+    return async () => {
+        const [lpc, l] = await m();
+        return [lpc, l, fromContravariant(lpc)];
+    }
 }
 
 /** A quality of life function that gets the data-level of the monad. */
 export function levelOfData<Lpc extends Level, L extends Level, V>(m: LIO<Lpc, L, V>): LIO<Lpc, L, L> {
-    const [lpc, l, v] = m;
-    return ret(l);
+    return async () => {
+        const [lpc, l] = await m();
+        return [lpc, l, l];
+    }
 }
