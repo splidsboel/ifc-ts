@@ -1,6 +1,6 @@
 import {Bot, botLevel, Level, Top, topLevel} from "./lattice";
 import {Contravariant, toContravariant} from "../misc/subtyping";
-import {LIO} from "./monad";
+import {LIO, ret} from "./monad";
 import {label, Labeled} from "./label";
 
 /**
