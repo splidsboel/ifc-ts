@@ -4,6 +4,7 @@ import {Labeled} from "../../src/components/label";
 
 // Demo script: composes a slow async LIO pipeline and shows the main thread stays responsive.
 // The timestamps + spinner make it easy to see the asynchronous reader/writer work happening.
+// Run with `npx ts-node examples/io-examples/async-progress.ts`
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
